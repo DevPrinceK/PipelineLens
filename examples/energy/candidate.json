@@ -1,0 +1,6 @@
+{
+  "workload": "Example: 1000 predictions",
+  "hardware": "Simulated runner A",
+  "scope": "CPU package",
+  "joules": [23.9, 24.0, 24.2, 24.1, 23.8]
+}

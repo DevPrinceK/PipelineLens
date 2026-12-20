@@ -20,6 +20,26 @@ Choose **Run history** in a trusted workspace. Enter a public GitHub repository 
 
 Cards show median job duration and the number of failures (including timeouts) out of the matched samples. Skipped or cancelled jobs, matrices, duplicate names and non-exact name matches are excluded. History is a snapshot, not a prediction for unsaved edits.
 
+## Check energy use in CI
+
+Use Python 3.10+ with the standard library. This example deliberately reports a regression (exit 1) using **simulated** measurements of 20 and 24 joules per batch:
+
+```sh
+python tools/pipelinelens.py compare examples/energy/baseline.json examples/energy/candidate.json --limit 10 --job test --out report.json
+```
+
+Each sample file records `workload` (fixed work per repetition), `hardware`, `scope` (what the meter covers) and `joules` (three or more positive readings). Match the first three fields exactly. Keep hardware, input size and measurement conditions fixed. The tool checks labels, not whether those conditions were actually controlled.
+
+The report shows the change in medians. The gate compares the smallest candidate to the largest baseline and vice versa. If both changes are at or below the limit it passes (0); if both exceed it, it flags a regression (1). Otherwise it reports inconclusive (2). Input or measurement errors return 3. All nonzero exits fail a normal Actions step. This conservative range is sensitive to outliers and is not a statistical confidence interval.
+
+On Linux with a readable [powercap](https://docs.kernel.org/power/powercap/powercap.html) zone, use `measure` to record a command. For example, run this once per revision, changing the output file:
+
+```sh
+python tools/pipelinelens.py measure --zone /sys/class/powercap/intel-rapl:0 --hardware bench-01 --workload "unit suite" --out baseline.json -- npm test
+```
+
+This measures all activity in the selected zone, including other processes. Use an isolated machine, warm up first and keep repetitions short enough to avoid counter wraparound. On other systems, supply JSON from an external meter. PipelineLens does not infer energy from YAML or duration.
+
 ## Run locally
 
 Use Node.js 22 and VS Code 1.96 or later. Run `npm ci`, then press F5 in VS Code. In the extension development window, open `release.yml` and run the command. Change `needs` in the editor to see the graph update before saving.
