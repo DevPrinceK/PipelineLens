@@ -5,6 +5,7 @@ export interface Step {
 }
 
 export interface Job {
+  stats?: import('./history').Stats;
   id: string;
   name: string;
   runner: string;
@@ -23,6 +24,7 @@ export interface Workflow {
 
 export type Finding = { id: string; level: 'error' | 'warning' | 'info'; message: string };
 export type Snapshot = {
+  history?: { repo: string; runs: number; matched: number };
   findings?: Finding[];
   type: 'snapshot';
   version: number;
@@ -47,6 +49,7 @@ export type Preview = {
 };
 export type Reply = Snapshot | Preview | { type: 'error'; message: string };
 export type Request =
+  | { type: 'history'; version: number; clear?: boolean }
   | { type: 'ready' }
   | { type: 'reveal'; version: number; offset: number }
   | { type: 'preview'; version: number; change: Change }

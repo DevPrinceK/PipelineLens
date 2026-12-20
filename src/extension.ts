@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { basename } from 'node:path';
 import type { Request, Snapshot } from './model';
 import { readWorkflow } from './workflow';
+import { githubHistory, summarise, validRepository, type History } from './history';
 import { inspect } from './inspect';
 import { propose, showPatch, type Patch } from './edits';
 
@@ -38,6 +39,8 @@ export function activate(context: vscode.ExtensionContext) {
       const web = panel.webview;
       const disposables: vscode.Disposable[] = [];
       let timer: ReturnType<typeof setTimeout> | undefined;
+      let history: History | undefined;
+      let loading = false;
       let pending: { version: number; token: string; patch: Patch } | undefined;
       const error = (message: string) => web.postMessage({ type: 'error', message });
       function refresh() {
@@ -47,6 +50,11 @@ export function activate(context: vscode.ExtensionContext) {
         try {
           state.workflow = readWorkflow(doc.getText());
           const jobs = state.workflow.jobs;
+          if (history) {
+            const metrics = summarise(jobs, history);
+            for (const job of jobs) job.stats = metrics.get(job.id);
+            state.history = { repo: history.repo, runs: history.runs, matched: metrics.size };
+          }
           state.findings = inspect(state.workflow);
           const levels = {
             error: vscode.DiagnosticSeverity.Error,
@@ -82,6 +90,40 @@ export function activate(context: vscode.ExtensionContext) {
         }),
         web.onDidReceiveMessage(async (msg: Request) => {
           if (msg.type === 'ready') return refresh();
+          if (msg.type === 'history') {
+            if (loading) return;
+            if (msg.clear) {
+              history = undefined;
+              return refresh();
+            }
+            if (!vscode.workspace.isTrusted)
+              return error('Loading GitHub history requires a trusted workspace.');
+            loading = true;
+            try {
+              const repo = await vscode.window.showInputBox({
+                title: 'Load public GitHub Actions history',
+                prompt: `Send the repository and workflow name (${filename}) to api.github.com. No sign-in or file contents.`,
+                placeHolder: 'owner/repository',
+                value: history?.repo,
+                validateInput: (value) =>
+                  validRepository(value) ? undefined : 'Enter a public repository as owner/repository.',
+              });
+              if (!repo) return;
+              history = await vscode.window.withProgress(
+                {
+                  location: vscode.ProgressLocation.Notification,
+                  title: `PipelineLens: loading ${repo} runs`,
+                },
+                () => githubHistory(repo, filename),
+              );
+              if (panels.get(key) === panel) refresh();
+            } catch (e) {
+              if (panels.get(key) === panel) return error((e as Error).message);
+            } finally {
+              loading = false;
+            }
+            return;
+          }
           if (msg.version !== doc.version) {
             refresh();
             return error('The YAML has changed. Preview the edit again.');

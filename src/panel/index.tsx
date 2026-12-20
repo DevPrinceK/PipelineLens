@@ -46,10 +46,21 @@ function JobNode({ data: { job } }: NodeProps<Tile>) {
         {job.runner}
       </div>
       <div className="meta">
-        <span>
-          {job.steps.length} {job.steps.length === 1 ? 'step' : 'steps'}
-        </span>
-        <code>{job.id}</code>
+        {job.stats ? (
+          <>
+            <span>Median {job.stats.medianSeconds}s</span>
+            <span>
+              {job.stats.failed}/{job.stats.samples} failed
+            </span>
+          </>
+        ) : (
+          <>
+            <span>
+              {job.steps.length} {job.steps.length === 1 ? 'step' : 'steps'}
+            </span>
+            <code>{job.id}</code>
+          </>
+        )}
       </div>
       <Handle type="source" position={Position.Bottom} />
     </div>
@@ -138,10 +149,22 @@ function Graph({
           PipelineLens
         </div>
         <div className="filename">{state.filename}</div>
+        <button onClick={() => send({ type: 'history', version: state.version })}>Run history</button>
         <button className="primary" onClick={() => setAdding(true)}>
           + Job
         </button>
       </header>
+      {state.history && (
+        <div className="context">
+          <span>
+            {state.history.repo} · {state.history.runs} recent runs · {state.history.matched} matching
+            jobs
+          </span>
+          <button onClick={() => send({ type: 'history', version: state.version, clear: true })}>
+            Clear history
+          </button>
+        </div>
+      )}
       <div className="summary">
         <h1>{flow.title || state.filename}</h1>
         <div className="line">

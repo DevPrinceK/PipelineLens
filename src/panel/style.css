@@ -1,3 +1,12 @@
+.context {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  padding: 6px 18px;
+  background: var(--tone);
+  gap: 8px;
+}
 .findings {
   position: absolute;
   top: 6px;
