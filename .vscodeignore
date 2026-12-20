@@ -5,5 +5,8 @@
 !tools/pipelinelens.py
 !package.json
 !README.md
-!media/**
+!LICENSE.txt
+!CHANGELOG.md
+!media/icon.png
+!media/workflow.png
 !dist/THIRD_PARTY_NOTICES.txt

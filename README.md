@@ -1,15 +1,15 @@
 # PipelineLens
 
-PipelineLens opens a GitHub Actions workflow as an editable graph beside its YAML in VS Code. Each card is a job. Arrows show `needs` dependencies. A change in either view updates the other without waiting for a push.
+Open a GitHub Actions workflow in VS Code and run **PipelineLens: Open Workflow Graph**. Each card is a job. Arrows show which jobs must finish before another can start. Drag a connection to change a dependency, then review the exact YAML edit before applying it.
 
 ![The release workflow with Build feeding Unit tests and Type check, followed by Package VSIX. The inspector shows the test steps.](media/workflow.png)
 
-## Try it
+## Try it with a workflow
 
-1. Download the `pipelinelens-vsix` artifact from a successful [GitHub Actions run](https://github.com/DevPrinceK/PipelineLens/actions/workflows/ci.yml) and unzip it, or [build from source](#run-locally).
-2. In VS Code, run **Extensions: Install from VSIX...** and select the `.vsix` file.
-3. Open [the example workflow](examples/release.yml) in VS Code. Run **PipelineLens: Open Workflow Graph**.
-4. Click **Unit tests** to inspect its steps. Select a step to jump to the YAML, or double-click any job to find its definition.
+1. Open a file under `.github/workflows/` or try [the example workflow](examples/release.yml).
+2. Select the graph icon in the editor toolbar or run **PipelineLens: Open Workflow Graph** from the Command Palette.
+3. Click a job to inspect its steps. Select a step to jump to the YAML, or double-click a job to find its definition.
+4. Change a `needs` value in the editor. The graph updates before you save.
 
 The graph describes the workflow file. It does not expand matrices, follow reusable workflows, evaluate conditions or run commands.
 
@@ -33,7 +33,7 @@ Cards show median job duration and the number of failures (including timeouts) o
 
 ## Check energy use in CI
 
-Use Python 3.10+ with the standard library. This example deliberately reports a regression (exit 1) using **simulated** measurements of 20 and 24 joules per batch:
+The optional energy check uses Python 3.10+ with the standard library. From the [repository root](https://github.com/DevPrinceK/PipelineLens), try the command below. It deliberately reports a regression (exit 1) using **simulated** measurements of 20 and 24 joules per batch:
 
 ```sh
 python tools/pipelinelens.py compare examples/energy/baseline.json examples/energy/candidate.json --limit 10 --job test --out report.json
@@ -55,6 +55,10 @@ python tools/pipelinelens.py measure --zone /sys/class/powercap/intel-rapl:0 --h
 
 This measures all activity in the selected zone, including other processes. Use an isolated machine, warm up first and keep repetitions short enough to avoid counter wraparound. On other systems, supply JSON from an external meter. PipelineLens does not infer energy from YAML or duration.
 
+## Install from a VSIX
+
+Download the `pipelinelens-vsix` artifact from a successful [GitHub Actions run](https://github.com/DevPrinceK/PipelineLens/actions/workflows/ci.yml) and unzip it, or [build from source](#run-locally). Run **Extensions: Install from VSIX...** in VS Code and select the `.vsix` file.
+
 ## Run locally
 
 Use Node.js 22, Python 3.10+ (available as `python`) and VS Code 1.96 or later. Run `npm ci`, then press F5 in VS Code. In the extension development window, open `release.yml` and run the command. Change `needs` in the editor to see the graph update before saving.
@@ -67,3 +71,7 @@ npm run package
 ```
 
 The VSIX is written to the repository root. Run `npm test` and `python -m unittest discover -s tests` for the core tests. For browser tests, build first, then run `npx playwright install chromium` and `npm run test:panel`.
+
+## Project links
+
+[Changelog](CHANGELOG.md) · [Report an issue](https://github.com/DevPrinceK/PipelineLens/issues) · [MIT licence](LICENSE.txt)

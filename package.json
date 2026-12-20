@@ -2,8 +2,28 @@
   "name": "pipelinelens",
   "displayName": "PipelineLens",
   "publisher": "pkaylabs",
-  "description": "Visualise and edit GitHub Actions workflows alongside their YAML.",
+  "description": "Edit GitHub Actions workflows as a graph. Preview YAML changes, spot dependency errors and compare recent job runs.",
   "version": "0.1.0",
+  "license": "SEE LICENSE IN LICENSE.txt",
+  "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#101925",
+    "theme": "dark"
+  },
+  "keywords": [
+    "github actions",
+    "ci/cd",
+    "yaml",
+    "workflow",
+    "pipeline",
+    "visual editor",
+    "dependency graph",
+    "energy regression"
+  ],
+  "homepage": "https://github.com/DevPrinceK/PipelineLens#readme",
+  "bugs": {
+    "url": "https://github.com/DevPrinceK/PipelineLens/issues"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/DevPrinceK/PipelineLens.git"
@@ -59,7 +79,7 @@
     "test": "tsx --test tests/*.test.ts",
     "test:panel": "playwright test tests/panel.spec.ts",
     "vscode:prepublish": "npm run check && node build.mjs --production",
-    "package": "vsce package --no-dependencies --skip-license"
+    "package": "vsce package --no-dependencies"
   },
   "devDependencies": {
     "@playwright/test": "^1.58.2",

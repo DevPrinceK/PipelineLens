@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <title>PipelineLens</title>
+  <defs>
+    <linearGradient id="tile" x2=".86" y2="1">
+      <stop stop-color="#20364b"/>
+      <stop offset="1" stop-color="#0b1322"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".75" y2="1">
+      <stop stop-color="#97ffe0"/>
+      <stop offset=".54" stop-color="#51dfbf"/>
+      <stop offset="1" stop-color="#2ab6c1"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="252" height="252" rx="56" fill="url(#tile)" stroke="#345469" stroke-width="4"/>
+  <path d="m169 169 48 48" stroke="#2ab6c1" stroke-width="25" stroke-linecap="round"/>
+  <circle cx="112" cy="112" r="78" fill="#102436" stroke="url(#glass)" stroke-width="19"/>
+  <path d="M71 112h17q19 0 19-19 0-12 13-12h25M88 112q19 0 19 19 0 12 13 12h25"
+        fill="none" stroke="#f0fffc" stroke-width="12"/>
+  <circle cx="70" cy="112" r="15" fill="#f0fffc"/>
+  <circle cx="144" cy="81" r="15" fill="#75f5d3"/>
+  <circle cx="144" cy="143" r="15" fill="#75f5d3"/>
+</svg>
