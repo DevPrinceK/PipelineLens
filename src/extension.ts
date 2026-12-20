@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { basename } from 'node:path';
 import type { Request, Snapshot } from './model';
 import { readWorkflow } from './workflow';
+import { parseReport, type Report } from './energy';
 import { githubHistory, summarise, validRepository, type History } from './history';
 import { inspect } from './inspect';
 import { propose, showPatch, type Patch } from './edits';
@@ -39,6 +40,7 @@ export function activate(context: vscode.ExtensionContext) {
       const web = panel.webview;
       const disposables: vscode.Disposable[] = [];
       let timer: ReturnType<typeof setTimeout> | undefined;
+      let report: Report | undefined;
       let history: History | undefined;
       let loading = false;
       let pending: { version: number; token: string; patch: Patch } | undefined;
@@ -50,6 +52,13 @@ export function activate(context: vscode.ExtensionContext) {
         try {
           state.workflow = readWorkflow(doc.getText());
           const jobs = state.workflow.jobs;
+          if (report) {
+            const match = jobs.find((job) => job.id === report?.job);
+            if (match) {
+              match.energy = report;
+              state.reportJob = report.job;
+            } else report = undefined;
+          }
           if (history) {
             const metrics = summarise(jobs, history);
             for (const job of jobs) job.stats = metrics.get(job.id);
@@ -90,6 +99,40 @@ export function activate(context: vscode.ExtensionContext) {
         }),
         web.onDidReceiveMessage(async (msg: Request) => {
           if (msg.type === 'ready') return refresh();
+          if (msg.type === 'energy') {
+            try {
+              if (msg.action === 'script') {
+                const uri = vscode.Uri.joinPath(context.extensionUri, 'tools', 'pipelinelens.py');
+                const content = new TextDecoder().decode(await vscode.workspace.fs.readFile(uri));
+                const script = await vscode.workspace.openTextDocument({ language: 'python', content });
+                return vscode.window.showTextDocument(script, {
+                  viewColumn: vscode.ViewColumn.One,
+                  preview: false,
+                });
+              }
+              if (msg.action === 'clear') {
+                report = undefined;
+                return refresh();
+              }
+              const choice = await vscode.window.showOpenDialog({
+                canSelectMany: false,
+                filters: { 'Energy report': ['json'] },
+                openLabel: 'Import energy report',
+              });
+              if (!choice?.length || panels.get(key) !== panel) return;
+              if ((await vscode.workspace.fs.stat(choice[0])).size > 65536)
+                return error('Energy reports must be under 64 KB.');
+              const result = parseReport(
+                new TextDecoder().decode(await vscode.workspace.fs.readFile(choice[0])),
+              );
+              if (!readWorkflow(doc.getText()).jobs.some((job) => job.id === result.job))
+                return error('The report job ID is missing from this workflow.');
+              report = result;
+              return refresh();
+            } catch (e) {
+              return error((e as Error).message);
+            }
+          }
           if (msg.type === 'history') {
             if (loading) return;
             if (msg.clear) {

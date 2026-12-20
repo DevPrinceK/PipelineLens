@@ -26,6 +26,7 @@ import {
 } from '../model';
 import { NewJob, JobEditor, Review } from './editor';
 import './style.css';
+import { Energy } from './energy';
 
 declare function acquireVsCodeApi(): { postMessage(msg: Request): void };
 const vscode = acquireVsCodeApi();
@@ -62,6 +63,12 @@ function JobNode({ data: { job } }: NodeProps<Tile>) {
           </>
         )}
       </div>
+      {job.energy && (
+        <div className={'energy ' + job.energy.verdict}>
+          {job.energy.verdict} · {job.energy.deltaPct > 0 ? '+' : ''}
+          {job.energy.deltaPct.toFixed(1)}%
+        </div>
+      )}
       <Handle type="source" position={Position.Bottom} />
     </div>
   );
@@ -149,11 +156,25 @@ function Graph({
           PipelineLens
         </div>
         <div className="filename">{state.filename}</div>
+        <button
+          title="Import an energy report JSON file"
+          onClick={() => send({ type: 'energy', version: state.version, action: 'load' })}
+        >
+          Import energy
+        </button>
         <button onClick={() => send({ type: 'history', version: state.version })}>Run history</button>
         <button className="primary" onClick={() => setAdding(true)}>
           + Job
         </button>
       </header>
+      {state.reportJob && (
+        <div className="context">
+          <span>Imported energy report · {state.reportJob}</span>
+          <button onClick={() => send({ type: 'energy', version: state.version, action: 'clear' })}>
+            Clear report
+          </button>
+        </div>
+      )}
       {state.history && (
         <div className="context">
           <span>
@@ -246,6 +267,12 @@ function Graph({
                 jobs={flow.jobs}
                 job={selectedJob}
                 propose={propose}
+              />
+              <Energy
+                key={selectedJob.id}
+                job={selectedJob}
+                propose={propose}
+                script={() => send({ type: 'energy', version: state.version, action: 'script' })}
               />
               <h3>Steps</h3>
               {selectedJob.steps.map((step, i) => (

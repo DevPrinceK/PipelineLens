@@ -2,6 +2,7 @@
 !dist/extension.cjs
 !dist/panel.js
 !dist/panel.css
+!tools/pipelinelens.py
 !package.json
 !README.md
 !media/**

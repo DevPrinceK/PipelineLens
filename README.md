@@ -28,6 +28,10 @@ Use Python 3.10+ with the standard library. This example deliberately reports a 
 python tools/pipelinelens.py compare examples/energy/baseline.json examples/energy/candidate.json --limit 10 --job test --out report.json
 ```
 
+Open `examples/release.yml` and choose **Import energy** to load `report.json`. Select **Unit tests** to see the two medians, range and threshold. Reports are matched by job ID only. Clear or replace the report when you change the code.
+
+To add a check to your own workflow, select a job and expand **Add energy check**. Choose **Open Python tool** and save the untitled copy as `.github/scripts/pipelinelens.py`. Ensure the runner has Python and the job checks out the repository and produces both input files. Enter their relative paths and the limit, then preview and apply the step. It writes `energy-report.json` on the runner. If you need it after the run, add an upload-artifact step with `if: always()`.
+
 Each sample file records `workload` (fixed work per repetition), `hardware`, `scope` (what the meter covers) and `joules` (three or more positive readings). Match the first three fields exactly. Keep hardware, input size and measurement conditions fixed. The tool checks labels, not whether those conditions were actually controlled.
 
 The report shows the change in medians. The gate compares the smallest candidate to the largest baseline and vice versa. If both changes are at or below the limit it passes (0); if both exceed it, it flags a regression (1). Otherwise it reports inconclusive (2). Input or measurement errors return 3. All nonzero exits fail a normal Actions step. This conservative range is sensitive to outliers and is not a statistical confidence interval.

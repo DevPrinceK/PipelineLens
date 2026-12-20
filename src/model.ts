@@ -5,6 +5,7 @@ export interface Step {
 }
 
 export interface Job {
+  energy?: import('./energy').Report;
   stats?: import('./history').Stats;
   id: string;
   name: string;
@@ -24,6 +25,7 @@ export interface Workflow {
 
 export type Finding = { id: string; level: 'error' | 'warning' | 'info'; message: string };
 export type Snapshot = {
+  reportJob?: string;
   history?: { repo: string; runs: number; matched: number };
   findings?: Finding[];
   type: 'snapshot';
@@ -49,6 +51,7 @@ export type Preview = {
 };
 export type Reply = Snapshot | Preview | { type: 'error'; message: string };
 export type Request =
+  | { type: 'energy'; version: number; action: 'script' | 'load' | 'clear' }
   | { type: 'history'; version: number; clear?: boolean }
   | { type: 'ready' }
   | { type: 'reveal'; version: number; offset: number }

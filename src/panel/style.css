@@ -1,3 +1,19 @@
+.energy {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  margin-top: 6px;
+}
+.energy.regression {
+  color: var(--vscode-errorForeground, #e67c76);
+}
+.energy.inconclusive {
+  color: var(--vscode-editorWarning-foreground, #d8a55d);
+}
+.energy-detail,
+details p {
+  overflow-wrap: anywhere;
+}
 .context {
   display: flex;
   align-items: center;
