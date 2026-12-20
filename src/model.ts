@@ -29,7 +29,26 @@ export type Snapshot = {
   error?: string;
 };
 
-export type Request = { type: 'ready' } | { type: 'reveal'; version: number; offset: number };
+export type Change =
+  | { kind: 'link' | 'unlink'; job: string; parent: string }
+  | { kind: 'add'; job: string; runner: string; run: string }
+  | { kind: 'step'; job: string; run: string; name: string }
+  | { kind: 'rename'; job: string; name: string };
+
+export type Preview = {
+  type: 'preview';
+  version: number;
+  token: string;
+  before: string;
+  after: string;
+  line: number;
+};
+export type Reply = Snapshot | Preview | { type: 'error'; message: string };
+export type Request =
+  | { type: 'ready' }
+  | { type: 'reveal'; version: number; offset: number }
+  | { type: 'preview'; version: number; change: Change }
+  | { type: 'apply'; version: number; token: string };
 
 // Layer jobs by their deepest resolved parent. Cycles stay visible in a final row.
 export function layout(jobs: Job[]) {

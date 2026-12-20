@@ -7,12 +7,24 @@ import {
   MarkerType,
   Position,
   ReactFlow,
+  useReactFlow,
+  useStore,
+  useNodesInitialized,
   useNodesState,
   type Node,
   type NodeProps,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { layout, type Job, type Request, type Snapshot } from '../model';
+import {
+  layout,
+  type Job,
+  type Request,
+  type Snapshot,
+  type Reply,
+  type Preview,
+  type Change,
+} from '../model';
+import { NewJob, JobEditor, Review } from './editor';
 import './style.css';
 
 declare function acquireVsCodeApi(): { postMessage(msg: Request): void };
@@ -45,7 +57,31 @@ function JobNode({ data: { job } }: NodeProps<Tile>) {
 }
 const nodeTypes = { job: JobNode };
 
-function Graph({ state }: { state: Snapshot }) {
+function FitGraph({ structure }: { structure: string }) {
+  const { fitView } = useReactFlow();
+  const width = useStore((s) => s.width);
+  const height = useStore((s) => s.height);
+  const ready = useNodesInitialized();
+  useEffect(() => {
+    if (!ready || !width || !height) return;
+    void fitView({ padding: 0.12, maxZoom: 1.1 });
+  }, [width, height, structure, ready, fitView]);
+  return null;
+}
+
+function Graph({
+  state,
+  preview,
+  error,
+  dismiss,
+}: {
+  state: Snapshot;
+  preview?: Preview;
+  error?: string;
+  dismiss: () => void;
+}) {
+  const [adding, setAdding] = useState(false);
+  const propose = (change: Change) => send({ type: 'preview', version: state.version, change });
   const [selected, setSelected] = useState('');
   const [nodes, setNodes, onNodesChange] = useNodesState<Tile>([]);
   const flow = state.workflow;
@@ -102,6 +138,9 @@ function Graph({ state }: { state: Snapshot }) {
           PipelineLens
         </div>
         <div className="filename">{state.filename}</div>
+        <button className="primary" onClick={() => setAdding(true)}>
+          + Job
+        </button>
       </header>
       <div className="summary">
         <h1>{flow.title || state.filename}</h1>
@@ -112,6 +151,12 @@ function Graph({ state }: { state: Snapshot }) {
           ))}
         </div>
       </div>
+      {error && (
+        <div className="alert" role="alert">
+          {error}
+          <button onClick={dismiss}>Dismiss</button>
+        </div>
+      )}
       <main>
         <div className="canvas">
           <ReactFlow
@@ -119,57 +164,94 @@ function Graph({ state }: { state: Snapshot }) {
             nodeTypes={nodeTypes}
             edges={edges}
             onNodesChange={onNodesChange}
-            nodesConnectable={false}
-            onNodeClick={(_, node) => setSelected(node.id)}
+            onConnect={({ source, target }) => propose({ kind: 'link', parent: source, job: target })}
+            onNodeClick={(_, node) => {
+              setAdding(false);
+              setSelected(node.id);
+            }}
             onNodeDoubleClick={(_, node) => reveal(node.data.job.offset)}
-            onPaneClick={() => setSelected('')}
+            onPaneClick={() => {
+              setAdding(false);
+              setSelected('');
+            }}
             deleteKeyCode={null}
             fitView
             fitViewOptions={{ padding: 0.18, maxZoom: 1.1 }}
             minZoom={0.08}
           >
+            <FitGraph structure={nodes.map((n) => n.id + ':' + n.data.job.needs.join(',')).join(';')} />
             <Background gap={20} size={1.1} />
             <Controls showInteractive={false} />
           </ReactFlow>
         </div>
-        {selectedJob && (
-          <aside>
-            <div className="line">
-              <h2>{selectedJob.name}</h2>
-              <button onClick={() => reveal(selectedJob.offset)}>Go to YAML</button>
-              <button aria-label="Close" onClick={() => setSelected('')}>
-                ×
-              </button>
-            </div>
-            {selectedJob.condition && <pre>if: {selectedJob.condition}</pre>}
-            <h3>Steps</h3>
-            {selectedJob.steps.map((step, i) => (
-              <button className="step" key={i} onClick={() => reveal(step.offset)} title={step.detail}>
-                <span>{i + 1}</span>
-                <div>
-                  {step.title}
-                  {step.detail !== step.title && <code>{step.detail}</code>}
-                </div>
-              </button>
-            ))}
-          </aside>
+        {adding ? (
+          <NewJob onClose={() => setAdding(false)} propose={propose} />
+        ) : (
+          selectedJob && (
+            <aside>
+              <div className="line">
+                <h2>{selectedJob.name}</h2>
+                <button onClick={() => reveal(selectedJob.offset)}>Go to YAML</button>
+                <button aria-label="Close" onClick={() => setSelected('')}>
+                  ×
+                </button>
+              </div>
+              {selectedJob.condition && <pre>if: {selectedJob.condition}</pre>}
+              <JobEditor
+                key={state.version + selectedJob.id}
+                jobs={flow.jobs}
+                job={selectedJob}
+                propose={propose}
+              />
+              <h3>Steps</h3>
+              {selectedJob.steps.map((step, i) => (
+                <button className="step" key={i} onClick={() => reveal(step.offset)} title={step.detail}>
+                  <span>{i + 1}</span>
+                  <div>
+                    {step.title}
+                    {step.detail !== step.title && <code>{step.detail}</code>}
+                  </div>
+                </button>
+              ))}
+            </aside>
+          )
         )}
       </main>
-      <footer>Click a job to inspect steps. Double-click to open its YAML.</footer>
+      {preview && (
+        <Review
+          patch={preview}
+          cancel={dismiss}
+          apply={() => {
+            send({ type: 'apply', token: preview.token, version: preview.version });
+            dismiss();
+            setAdding(false);
+          }}
+        />
+      )}
+      <footer>Drag between ports to connect jobs. Double-click a job for YAML.</footer>
     </>
   );
 }
 
 function App() {
   const [state, setState] = useState<Snapshot>();
+  const [preview, setPreview] = useState<Preview>();
+  const [error, setError] = useState<string>();
+  const dismiss = () => {
+    setPreview(undefined);
+    setError(undefined);
+  };
   useEffect(() => {
-    const receive = ({ data }: MessageEvent<Snapshot>) => {
+    const receive = ({ data }: MessageEvent<Reply>) => {
+      dismiss();
       if (data.type === 'snapshot') setState(data);
+      if (data.type === 'preview') setPreview(data);
+      if (data.type === 'error') setError(data.message);
     };
     window.addEventListener('message', receive);
     send({ type: 'ready' });
     return () => window.removeEventListener('message', receive);
   }, []);
-  return state ? <Graph state={state} /> : null;
+  return state ? <Graph state={state} preview={preview} error={error} dismiss={dismiss} /> : null;
 }
 createRoot(document.getElementById('root')!).render(<App />);

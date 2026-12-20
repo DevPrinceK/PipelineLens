@@ -2,6 +2,14 @@
 
 Open a GitHub Actions workflow in VS Code and run **PipelineLens: Open Workflow Graph**. Each card represents a job. Arrows follow `needs`; steps appear in execution order when you select a job. Double-click a job or select a step to jump to the corresponding YAML.
 
+## Edit a workflow
+
+Drag from the bottom port of one job to the top of another to make the second job depend on the first. Select a job to remove a dependency, change its display name or append a shell step. Use **+ Job** to create a job or **PipelineLens: New Workflow** to start an unsaved file. Save workflows under `.github/workflows/`.
+
+Review the YAML change before applying it. Edits go into the open document, so you can undo them or close without saving. Dragging a card without connecting its ports changes only its position on screen.
+
+The editor targets ordinary block mappings with single-line `needs` values. Edit anchored or multiline dependencies and inline job mappings in YAML instead. Removing the last dependency leaves `needs: []`.
+
 ## Run locally
 
 Use Node.js 22 and VS Code 1.96 or later. Run `npm ci`, then press F5 in VS Code. In the extension development window, open `release.yml` and run the command. Change `needs` in the editor to see the graph update before saving.

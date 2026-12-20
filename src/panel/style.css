@@ -1,3 +1,84 @@
+button.primary {
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 600;
+}
+.alert,
+.review {
+  border-top: 1px solid var(--line);
+  padding: 12px 16px;
+  background: var(--surface);
+}
+.alert {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--vscode-errorForeground, #fb977d);
+}
+.review {
+  width: min(520px, 94vw);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  max-height: 90vh;
+}
+.review::backdrop {
+  background: #0007;
+}
+.review pre {
+  padding: 10px;
+  border-left: 3px solid currentColor;
+}
+.before {
+  background: #e67c7614;
+  border-color: #f28076 !important;
+}
+.after {
+  background: var(--tone);
+  border-color: var(--accent) !important;
+}
+.review .line {
+  justify-content: flex-end;
+}
+form {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0;
+}
+label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+}
+input,
+textarea,
+select {
+  width: 100%;
+  color: var(--fg);
+}
+textarea {
+  font-family: var(--mono);
+  resize: vertical;
+  min-height: 80px;
+}
+summary {
+  cursor: pointer;
+  padding: 8px 0;
+  color: var(--accent);
+}
+details {
+  margin-top: 8px;
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+.canvas {
+  min-height: 0;
+}
 :root {
   --bg: var(--vscode-editor-background, #12161e);
   --fg: var(--vscode-editor-foreground, #e4eaf2);
@@ -246,12 +327,13 @@ footer {
   margin-top: 4px;
 }
 @media (max-width: 850px) {
+  main {
+    flex-direction: column;
+  }
   aside {
-    position: absolute;
-    right: 0;
-    top: 0;
-    bottom: 0;
-    max-width: 94%;
-    box-shadow: -5px 0 14px #0002;
+    width: 100%;
+    height: 46%;
+    border-top: 1px solid var(--line);
+    border-left: 0;
   }
 }

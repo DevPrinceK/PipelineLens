@@ -2,7 +2,7 @@
   "name": "pipelinelens",
   "displayName": "PipelineLens",
   "publisher": "pkaylabs",
-  "description": "See GitHub Actions jobs, dependencies and steps beside their YAML.",
+  "description": "Visualise and edit GitHub Actions workflows alongside their YAML.",
   "version": "0.1.0",
   "repository": {
     "type": "git",
@@ -23,6 +23,11 @@
   },
   "contributes": {
     "commands": [
+      {
+        "command": "pipelinelens.create",
+        "title": "New Workflow",
+        "category": "PipelineLens"
+      },
       {
         "command": "pipelinelens.open",
         "title": "Open Workflow Graph",
@@ -52,6 +57,7 @@
     "watch": "node build.mjs --watch",
     "check": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
+    "test:panel": "playwright test tests/panel.spec.ts",
     "vscode:prepublish": "npm run check && node build.mjs --production",
     "package": "vsce package --no-dependencies --allow-missing-repository --skip-license"
   },

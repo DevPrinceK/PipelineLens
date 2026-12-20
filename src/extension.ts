@@ -3,10 +3,19 @@ import { randomBytes } from 'node:crypto';
 import { basename } from 'node:path';
 import type { Request, Snapshot } from './model';
 import { readWorkflow } from './workflow';
+import { propose, showPatch, type Patch } from './edits';
 
 export function activate(context: vscode.ExtensionContext) {
   const panels = new Map<string, vscode.WebviewPanel>();
   context.subscriptions.push(
+    vscode.commands.registerCommand('pipelinelens.create', async () => {
+      const file = await vscode.workspace.openTextDocument({
+        language: 'yaml',
+        content: 'on: workflow_dispatch\njobs: {}\n',
+      });
+      await vscode.window.showTextDocument(file);
+      await vscode.commands.executeCommand('pipelinelens.open', file.uri);
+    }),
     vscode.commands.registerCommand('pipelinelens.open', async (uri?: vscode.Uri) => {
       const target = uri ?? vscode.window.activeTextEditor?.document.uri;
       if (!target) return vscode.window.showInformationMessage('Open a GitHub Actions YAML file first.');
@@ -26,7 +35,10 @@ export function activate(context: vscode.ExtensionContext) {
       const web = panel.webview;
       const disposables: vscode.Disposable[] = [];
       let timer: ReturnType<typeof setTimeout> | undefined;
+      let pending: { version: number; token: string; patch: Patch } | undefined;
+      const error = (message: string) => web.postMessage({ type: 'error', message });
       function refresh() {
+        pending = undefined;
         const state: Snapshot = { type: 'snapshot', filename, version: doc.version };
         try {
           state.workflow = readWorkflow(doc.getText());
@@ -46,7 +58,42 @@ export function activate(context: vscode.ExtensionContext) {
         }),
         web.onDidReceiveMessage(async (msg: Request) => {
           if (msg.type === 'ready') return refresh();
-          if (msg.version !== doc.version) return refresh();
+          if (msg.version !== doc.version) {
+            refresh();
+            return error('The YAML has changed. Preview the edit again.');
+          }
+          if (msg.type === 'preview') {
+            pending = undefined;
+            try {
+              const source = doc.getText();
+              const patch = propose(source, msg.change);
+              const token = randomBytes(16).toString('hex');
+              pending = { patch, token, version: doc.version };
+              return web.postMessage({
+                type: 'preview',
+                version: doc.version,
+                token,
+                ...showPatch(source, patch),
+              });
+            } catch (e) {
+              return error((e as Error).message);
+            }
+          }
+          if (msg.type === 'apply') {
+            if (!pending || pending.version !== doc.version || pending.token !== msg.token)
+              return error('Preview this change again before applying.');
+            const { patch } = pending;
+            pending = undefined;
+            const edit = new vscode.WorkspaceEdit();
+            edit.replace(
+              doc.uri,
+              new vscode.Range(doc.positionAt(patch.start), doc.positionAt(patch.end)),
+              patch.text,
+            );
+            if (!(await vscode.workspace.applyEdit(edit)))
+              return error('Could not apply the edit. Is the file writable?');
+            return;
+          }
           if (msg.type === 'reveal' && Number.isInteger(msg.offset)) {
             const position = doc.positionAt(msg.offset);
             const editor = vscode.window.visibleTextEditors.find((editor) => editor.document === doc);
