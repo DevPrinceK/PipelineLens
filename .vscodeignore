@@ -1,0 +1,8 @@
+**
+!dist/extension.cjs
+!dist/panel.js
+!dist/panel.css
+!package.json
+!README.md
+!media/**
+!THIRD_PARTY_NOTICES.txt

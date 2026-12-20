@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.vsix
+*.log
+.vscode-test/
+.DS_Store
+__pycache__/
+.env
+coverage/
