@@ -1,0 +1,36 @@
+name: Test and package
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test and package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: npm ci
+      - run: npm test
+      - run: python -m unittest discover -s tests
+      - run: npm run package
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:panel
+      - uses: actions/upload-artifact@v6
+        with:
+          name: pipelinelens-vsix
+          path: "*.vsix"
+          if-no-files-found: error

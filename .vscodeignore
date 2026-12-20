@@ -6,4 +6,4 @@
 !package.json
 !README.md
 !media/**
-!THIRD_PARTY_NOTICES.txt
+!dist/THIRD_PARTY_NOTICES.txt

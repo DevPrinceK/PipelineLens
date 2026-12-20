@@ -59,7 +59,7 @@
     "test": "tsx --test tests/*.test.ts",
     "test:panel": "playwright test tests/panel.spec.ts",
     "vscode:prepublish": "npm run check && node build.mjs --production",
-    "package": "vsce package --no-dependencies --allow-missing-repository --skip-license"
+    "package": "vsce package --no-dependencies --skip-license"
   },
   "devDependencies": {
     "@playwright/test": "^1.58.2",

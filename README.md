@@ -1,6 +1,17 @@
 # PipelineLens
 
-Open a GitHub Actions workflow in VS Code and run **PipelineLens: Open Workflow Graph**. Each card represents a job. Arrows follow `needs`; steps appear in execution order when you select a job. Double-click a job or select a step to jump to the corresponding YAML.
+PipelineLens opens a GitHub Actions workflow as an editable graph beside its YAML in VS Code. Each card is a job. Arrows show `needs` dependencies. A change in either view updates the other without waiting for a push.
+
+![The release workflow with Build feeding Unit tests and Type check, followed by Package VSIX. The inspector shows the test steps.](media/workflow.png)
+
+## Try it
+
+1. Download the `pipelinelens-vsix` artifact from a successful [GitHub Actions run](https://github.com/DevPrinceK/PipelineLens/actions/workflows/ci.yml) and unzip it, or [build from source](#run-locally).
+2. In VS Code, run **Extensions: Install from VSIX...** and select the `.vsix` file.
+3. Open [the example workflow](examples/release.yml) in VS Code. Run **PipelineLens: Open Workflow Graph**.
+4. Click **Unit tests** to inspect its steps. Select a step to jump to the YAML, or double-click any job to find its definition.
+
+The graph describes the workflow file. It does not expand matrices, follow reusable workflows, evaluate conditions or run commands.
 
 ## Edit a workflow
 
@@ -46,8 +57,13 @@ This measures all activity in the selected zone, including other processes. Use 
 
 ## Run locally
 
-Use Node.js 22 and VS Code 1.96 or later. Run `npm ci`, then press F5 in VS Code. In the extension development window, open `release.yml` and run the command. Change `needs` in the editor to see the graph update before saving.
+Use Node.js 22, Python 3.10+ (available as `python`) and VS Code 1.96 or later. Run `npm ci`, then press F5 in VS Code. In the extension development window, open `release.yml` and run the command. Change `needs` in the editor to see the graph update before saving.
 
-The graph describes the workflow file. It does not expand matrices, follow reusable workflows, evaluate conditions or run commands.
+To build an installable extension from a fresh checkout:
 
-Run `npm run check` for TypeScript checks and `npm test` for the parser and layout tests.
+```sh
+npm ci
+npm run package
+```
+
+The VSIX is written to the repository root. Run `npm test` and `python -m unittest discover -s tests` for the core tests. For browser tests, build first, then run `npx playwright install chromium` and `npm run test:panel`.

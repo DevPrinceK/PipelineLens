@@ -41,6 +41,11 @@ test('inspect a job, check the YAML preview, cancel, and apply a link', async ({
   await expect(page.locator('aside .step')).toHaveCount(3);
   await expect.poll(async () => (await deploy.boundingBox())!.x).toBeLessThan(350);
   await page.screenshot({ path: 'dist/workflow.png' });
+  await page.getByText('Add energy check').click();
+  await page.getByText('Preview check').click();
+  await expect(page.locator('dialog .after')).toContainText('--job test --limit 10');
+  await page.getByText('Cancel', { exact: true }).click();
+  await page.getByText('Add energy check').click();
   const add = page.getByLabel('Add dependency');
   await add.selectOption('check');
   await expect(page.locator('dialog .after')).toContainText('needs: ["build","check"]');
