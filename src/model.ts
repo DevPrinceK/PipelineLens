@@ -21,7 +21,9 @@ export interface Workflow {
   jobs: Job[];
 }
 
+export type Finding = { id: string; level: 'error' | 'warning' | 'info'; message: string };
 export type Snapshot = {
+  findings?: Finding[];
   type: 'snapshot';
   version: number;
   filename: string;

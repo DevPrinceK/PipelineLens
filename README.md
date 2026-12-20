@@ -10,6 +10,10 @@ Review the YAML change before applying it. Edits go into the open document, so y
 
 The editor targets ordinary block mappings with single-line `needs` values. Edit anchored or multiline dependencies and inline job mappings in YAML instead. Removing the last dependency leaves `needs: []`.
 
+## Inspect dependencies
+
+While the graph is open, PipelineLens reports unknown or repeated dependencies, cycles, invalid job IDs and missing runners in the graph and VS Code's Problems panel. Select a note to see the job in YAML. An indirect path between two already connected jobs is informational: the direct link may be needed for the downstream job to read an output.
+
 ## Run locally
 
 Use Node.js 22 and VS Code 1.96 or later. Run `npm ci`, then press F5 in VS Code. In the extension development window, open `release.yml` and run the command. Change `needs` in the editor to see the graph update before saving.

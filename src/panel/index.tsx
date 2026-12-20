@@ -158,6 +158,27 @@ function Graph({
         </div>
       )}
       <main>
+        {!!state.findings?.length && (
+          <details className="findings">
+            <summary>
+              {state.findings.length} workflow {state.findings.length === 1 ? 'note' : 'notes'}
+            </summary>
+            {state.findings.map(({ id, level, message }, index) => (
+              <button
+                key={index}
+                className="step"
+                onClick={() => {
+                  setAdding(false);
+                  setSelected(id);
+                  reveal(flow.jobs.find((job) => job.id === id)!.offset);
+                }}
+              >
+                <span>{level}</span>
+                {id}: {message}
+              </button>
+            ))}
+          </details>
+        )}
         <div className="canvas">
           <ReactFlow
             nodes={nodes}

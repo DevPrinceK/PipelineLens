@@ -3,10 +3,13 @@ import { randomBytes } from 'node:crypto';
 import { basename } from 'node:path';
 import type { Request, Snapshot } from './model';
 import { readWorkflow } from './workflow';
+import { inspect } from './inspect';
 import { propose, showPatch, type Patch } from './edits';
 
 export function activate(context: vscode.ExtensionContext) {
   const panels = new Map<string, vscode.WebviewPanel>();
+  const diagnostics = vscode.languages.createDiagnosticCollection('pipelinelens');
+  context.subscriptions.push(diagnostics);
   context.subscriptions.push(
     vscode.commands.registerCommand('pipelinelens.create', async () => {
       const file = await vscode.workspace.openTextDocument({
@@ -40,8 +43,29 @@ export function activate(context: vscode.ExtensionContext) {
       function refresh() {
         pending = undefined;
         const state: Snapshot = { type: 'snapshot', filename, version: doc.version };
+        diagnostics.delete(doc.uri);
         try {
           state.workflow = readWorkflow(doc.getText());
+          const jobs = state.workflow.jobs;
+          state.findings = inspect(state.workflow);
+          const levels = {
+            error: vscode.DiagnosticSeverity.Error,
+            warning: vscode.DiagnosticSeverity.Warning,
+            info: vscode.DiagnosticSeverity.Information,
+          };
+          diagnostics.set(
+            doc.uri,
+            state.findings.map((finding) => {
+              const position = doc.positionAt(jobs.find((job) => job.id === finding.id)!.offset);
+              const diagnostic = new vscode.Diagnostic(
+                new vscode.Range(position, position.translate(0, finding.id.length)),
+                finding.message,
+                levels[finding.level],
+              );
+              diagnostic.source = 'PipelineLens';
+              return diagnostic;
+            }),
+          );
         } catch (e) {
           state.error = (e as Error).message;
         }
@@ -106,6 +130,7 @@ export function activate(context: vscode.ExtensionContext) {
         }),
       );
       panel.onDidDispose(() => {
+        diagnostics.delete(doc.uri);
         clearTimeout(timer);
         panels.delete(key);
         disposables.forEach((d) => d.dispose());
