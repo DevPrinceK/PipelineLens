@@ -11,7 +11,13 @@ import { propose, showPatch, type Patch } from './edits';
 export function activate(context: vscode.ExtensionContext) {
   const panels = new Map<string, vscode.WebviewPanel>();
   const diagnostics = vscode.languages.createDiagnosticCollection('pipelinelens');
-  context.subscriptions.push(diagnostics);
+  context.subscriptions.push({
+    dispose() {
+      // Closing panels clears their entries in the shared diagnostic collection.
+      for (const panel of panels.values()) panel.dispose();
+      diagnostics.dispose();
+    },
+  });
   context.subscriptions.push(
     vscode.commands.registerCommand('pipelinelens.create', async () => {
       const file = await vscode.workspace.openTextDocument({
@@ -220,7 +226,6 @@ export function activate(context: vscode.ExtensionContext) {
         panels.delete(key);
         disposables.forEach((d) => d.dispose());
       });
-      context.subscriptions.push(panel);
       const asset = (name: string) => web.asWebviewUri(vscode.Uri.joinPath(root, name));
       const nonce = randomBytes(18).toString('hex');
       web.html = `<!doctype html>
